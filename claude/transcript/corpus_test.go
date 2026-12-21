@@ -68,6 +68,7 @@ var knownTopLevelKeys = map[string]bool{
 	// Entry type queue-operation contains an operation reason and the
 	// queued command's delivery identifiers.
 	"reason": true, "commandUuid": true, "deliveryId": true,
+	"stoppedTaskId": true,
 
 	// Entry type atis-latch contains the latch value.
 	"atis": true,
@@ -85,7 +86,29 @@ var knownTopLevelKeys = map[string]bool{
 	// an earlier request (base, keep, tail) plus its parameters.
 	"id": true, "base": true, "keep": true, "tail": true,
 	"params": true, "querySource": true, "cacheControl": true,
-	"requestDigest": true,
+	"requestDigest": true, "account": true, "cut": true,
+	"cutRequestDigest": true, "echoWireToolInputs": true, "thread": true,
+
+	// Entry type api-request-route contains the provider and credential
+	// kind that served a request.
+	"provider": true, "credential": true,
+
+	// Entry types session-owner and bridge-session contain the account
+	// and organization that own the session, and the bridge's position.
+	"accountUuid": true, "organizationUuid": true, "via": true,
+	"bridgeSessionId": true, "lastSequenceNum": true,
+	"ownerAccountUuid": true, "ownerOrganizationUuid": true,
+
+	// Entry type call-started contains one tool call as it begins.
+	"input": true, "lastRowUuid": true, "name": true,
+	"promptUuid": true, "toolUseId": true,
+
+	// Entry type frame-link contains a link to a frame of artifacts.
+	"artifactCount": true, "frameUrl": true, "path": true, "title": true,
+
+	// Entry types artifact-autoreact-ledger and artifact-comment-monitor
+	// contain a versioned list of artifacts.
+	"artifacts": true, "v": true,
 
 	// Entry types api-request and api-request-shape contain the system
 	// prompt and tool shape, keyed by its hash.
@@ -106,7 +129,12 @@ var knownTopLevelKeys = map[string]bool{
 	"requestRef": true, "requestedModel": true,
 	"thinkingDisplay": true, "thinkingDurationMs": true,
 	"madeBy": true, "promptCacheRequested": true,
-	"toolInputStreamMs": true,
+	"toolInputStreamMs": true, "answeredWithoutRequest": true,
+	"apiError": true, "apiErrorType": true,
+	"failedResponseHadNoToolCall": true, "isUnmetered": true,
+	"namesPlanFile": true, "refusingModel": true,
+	"requestSessionId": true, "staysIfReplyIsCut": true,
+	"streamCutCause": true,
 
 	// Entry type tools-used contains the list of tools used.
 	"tools": true,
@@ -122,13 +150,40 @@ var knownTopLevelKeys = map[string]bool{
 	"summarizedTurnPromptUuids": true, "interruptedBySendNow": true,
 	"refusedMessageId": true, "joinedNoticeLengths": true,
 	"joinedNoticeOwn": true, "joinedNoticeRunIds": true,
+	"acceptedSuggestion": true, "brief": true, "clientPlatform": true,
+	"executedInput": true, "holdsPersonsWords": true, "hookText": true,
+	"hookTextLead": true, "invokedSkill": true, "isVirtual": true,
+	"mcpCallNotReadOnly": true, "mcpOutputReplaced": true,
+	"ownNote": true, "pluginPrompt": true, "promptRewritten": true,
+	"refusalRetry": true, "repeatsCompactSummary": true,
+	"reportPointer": true, "resultEndsInWaitingNote": true,
+	"rowSource": true, "sentAtMs": true, "shownAs": true,
+	"textAuthors": true, "toolDenialAskedLater": true,
+	"toolDenialBeforeRun": true, "toolRefusal": true,
+	"toolResultFileRefusal": true, "toolResultForClaude": true,
+	"toolResultParts": true, "toolResultRemedy": true,
+	"toolResultScreened": true, "toolResultWriteKind": true,
+	"turnAttributionKey": true, "turnPromptId": true,
+
+	// Assistant, user, and attachment entries contain tool limits and a
+	// nested session marker.
+	"toolLimits": true, "nestedSession": true,
 
 	// Attachment entries contain rendered injected text.
 	"rendered": true, "renderedInHumanTurn": true, "renderedRole": true,
 	"renderedBesideToolResult": true,
 
 	// System subtype local_command contains command invocation details.
-	"commandRun": true,
+	"commandRun": true, "commandOutcome": true, "isDisplayOnly": true,
+
+	// System subtype permission_retry contains the retried commands.
+	"commands": true, "heardAtNextPrompt": true,
+
+	// System subtype stop_hook_summary contains the failed hooks' indexes.
+	"failedHookErrorIndexes": true,
+
+	// System subtype bridge_status contains the bridge address.
+	"url": true,
 
 	// System subtype api_error contains the error source.
 	"source": true,
@@ -142,7 +197,7 @@ var knownTopLevelKeys = map[string]bool{
 	"refusedUserMessageUuid": true,
 
 	// System subtype informational contains continuation control.
-	"preventContinuation": true,
+	"preventContinuation": true, "pluginRow": true, "tag": true,
 
 	// Assistant, user, and attachment entries contain a snake-case session identifier.
 	"session_id": true,
