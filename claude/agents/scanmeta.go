@@ -24,11 +24,26 @@ type SubagentMeta struct {
 	Size        int64     // transcript file size in bytes
 
 	// Finished is the sidecar's "finished" key. It is true once the run
-	// has ended (normally, refused, or failed). It is false while the run
-	// is in progress, when the sidecar is missing, and for a worker the
-	// user stopped. Claude Code removes the key when a finished agent
-	// receives a follow-up message and sets it again when that run ends.
+	// has ended on its own (normally, refused, or failed). It is false
+	// while the run is in progress, when the sidecar is missing, and when
+	// the user stopped the run. Claude Code removes the key when a
+	// finished agent receives a follow-up message and sets it again when
+	// that run ends.
+	//
+	// Finished, StoppedByUser and Interrupted combine as follows:
+	//   - Finished alone: the latest run ended on its own.
+	//   - StoppedByUser and Interrupted, Finished false: the user stopped
+	//     the latest run and nothing has run since.
+	//   - StoppedByUser and Finished, Interrupted false: the user stopped
+	//     an earlier run, and a later run ended on its own.
 	Finished bool
+
+	// StoppedByUser is the sidecar's "stoppedByUser" key. Claude Code
+	// sets it when the user stops the agent and keeps it when the agent
+	// runs again, so it is true for an agent the user stopped at any
+	// time, not only for one that is stopped now. It is false when the
+	// key or the sidecar is missing.
+	StoppedByUser bool
 
 	// Interrupted is true when the last parseable entry in the bounded
 	// transcript tail is a user entry whose text starts with
@@ -98,15 +113,16 @@ func ScanSubagentMeta(sessionPath string) []SubagentMeta {
 		tail := scanTail(filepath.Join(subagentsDir, name))
 
 		agents = append(agents, SubagentMeta{
-			ID:          agentID,
-			AgentType:   meta.agentType,
-			Description: meta.description,
-			Model:       tail.model,
-			FirstTime:   first.timestamp,
-			ModTime:     info.ModTime(),
-			Size:        info.Size(),
-			Finished:    meta.finished,
-			Interrupted: tail.interrupted,
+			ID:            agentID,
+			AgentType:     meta.agentType,
+			Description:   meta.description,
+			Model:         tail.model,
+			FirstTime:     first.timestamp,
+			ModTime:       info.ModTime(),
+			Size:          info.Size(),
+			Finished:      meta.finished,
+			StoppedByUser: meta.stoppedByUser,
+			Interrupted:   tail.interrupted,
 		})
 	}
 
@@ -217,9 +233,10 @@ func scanFirstEntry(path string) firstEntryInfo {
 
 // sidecarMeta holds the parsed fields from a .meta.json sidecar file.
 type sidecarMeta struct {
-	agentType   string
-	description string
-	finished    bool
+	agentType     string
+	description   string
+	finished      bool
+	stoppedByUser bool
 }
 
 // readSidecarMeta reads a .meta.json sidecar file. Returns a zero
@@ -230,14 +247,20 @@ func readSidecarMeta(path string) sidecarMeta {
 		return sidecarMeta{}
 	}
 	var meta struct {
-		AgentType   string `json:"agentType"`
-		Description string `json:"description"`
-		Finished    bool   `json:"finished"`
+		AgentType     string `json:"agentType"`
+		Description   string `json:"description"`
+		Finished      bool   `json:"finished"`
+		StoppedByUser bool   `json:"stoppedByUser"`
 	}
 	if json.Unmarshal(data, &meta) != nil {
 		return sidecarMeta{}
 	}
-	return sidecarMeta{agentType: meta.AgentType, description: meta.Description, finished: meta.Finished}
+	return sidecarMeta{
+		agentType:     meta.AgentType,
+		description:   meta.Description,
+		finished:      meta.Finished,
+		stoppedByUser: meta.StoppedByUser,
+	}
 }
 
 // readFirstLine opens a file and returns its first newline-terminated line.

@@ -32,6 +32,7 @@ type SubagentProcess struct {
 	ParentTaskID  string // tool_use_id of spawning Task call
 	TeamSummary   string // summary attr from first <teammate-message> (team agents only)
 	TeammateColor string // color attr from first <teammate-message> (team agents only)
+	StoppedByUser bool   // sidecar "stoppedByUser" key: the user stopped the agent at some time
 }
 
 // IsAgentSessionFile reports whether a .jsonl filename is a subagent file
@@ -144,7 +145,7 @@ func DiscoverSubagents(sessionPath string) ([]SubagentProcess, error) {
 }
 
 // applySidecarMeta fills a SubagentProcess from its agent-{id}.meta.json
-// sidecar ({agentType, description, toolUseId, spawnDepth, isFork}). Missing
+// sidecar ({agentType, description, toolUseId, stoppedByUser, ...}). Missing
 // or malformed sidecars are a no-op — LinkSubagents' scan phases still apply.
 func applySidecarMeta(proc *SubagentProcess, metaPath string) {
 	data, err := os.ReadFile(metaPath)
@@ -152,13 +153,15 @@ func applySidecarMeta(proc *SubagentProcess, metaPath string) {
 		return
 	}
 	var meta struct {
-		AgentType   string `json:"agentType"`
-		Description string `json:"description"`
-		ToolUseID   string `json:"toolUseId"`
+		AgentType     string `json:"agentType"`
+		Description   string `json:"description"`
+		ToolUseID     string `json:"toolUseId"`
+		StoppedByUser bool   `json:"stoppedByUser"`
 	}
 	if json.Unmarshal(data, &meta) != nil {
 		return
 	}
+	proc.StoppedByUser = meta.StoppedByUser
 	if meta.AgentType != "" {
 		proc.SubagentType = meta.AgentType
 	}

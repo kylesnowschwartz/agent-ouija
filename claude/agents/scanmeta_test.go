@@ -146,6 +146,55 @@ func TestScanSubagentMeta_MissingSidecarYieldsZeroMeta(t *testing.T) {
 	}
 }
 
+// The sidecar's stoppedByUser key reaches both readers: the metadata scan
+// and the full parse.
+func TestSidecarStoppedByUser(t *testing.T) {
+	tests := []struct {
+		name         string
+		sidecar      string // "" writes no sidecar
+		wantStopped  bool
+		wantFinished bool
+	}{
+		{"stopped, run not finished", `{"agentType":"general-purpose","description":"d","toolUseId":"toolu_1","spawnDepth":1,"stoppedByUser":true}`, true, false},
+		{"stopped earlier, later run finished", `{"agentType":"general-purpose","description":"d","finished":true,"stoppedByUser":true}`, true, true},
+		{"key false", `{"agentType":"general-purpose","stoppedByUser":false}`, false, false},
+		{"key absent", `{"agentType":"general-purpose","finished":true}`, false, true},
+		{"missing sidecar", "", false, false},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			sessionPath, subagentsDir := writeScanFixture(t, "task prompt", time.Now())
+			if tt.sidecar != "" {
+				if err := os.WriteFile(filepath.Join(subagentsDir, "agent-abc123.meta.json"), []byte(tt.sidecar), 0o644); err != nil {
+					t.Fatalf("write meta: %v", err)
+				}
+			}
+
+			metas := agents.ScanSubagentMeta(sessionPath)
+			if len(metas) != 1 {
+				t.Fatalf("ScanSubagentMeta len = %d, want 1", len(metas))
+			}
+			if metas[0].StoppedByUser != tt.wantStopped {
+				t.Errorf("SubagentMeta.StoppedByUser = %v, want %v", metas[0].StoppedByUser, tt.wantStopped)
+			}
+			if metas[0].Finished != tt.wantFinished {
+				t.Errorf("SubagentMeta.Finished = %v, want %v", metas[0].Finished, tt.wantFinished)
+			}
+
+			procs, err := agents.DiscoverSubagents(sessionPath)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if len(procs) != 1 {
+				t.Fatalf("DiscoverSubagents len = %d, want 1", len(procs))
+			}
+			if procs[0].StoppedByUser != tt.wantStopped {
+				t.Errorf("SubagentProcess.StoppedByUser = %v, want %v", procs[0].StoppedByUser, tt.wantStopped)
+			}
+		})
+	}
+}
+
 func TestScanSubagentMeta_ModelFromNewestAssistantEntry(t *testing.T) {
 	sessionPath, subagentsDir := writeScanFixture(t, "task prompt", time.Now())
 	agentPath := filepath.Join(subagentsDir, "agent-abc123.jsonl")
