@@ -5,6 +5,35 @@ breaking changes require a /v2 module path. The v1 gate (all consumers
 migrated + one real Anthropic format-drift cycle absorbed without API
 breakage) was satisfied 2026-07-05.
 
+## v1.17.0 — 2026-12-28
+
+Additive only.
+
+- `claude/hooks`: `Payload.BackgroundTasks` lists the session's
+  background work at a Stop or SubagentStop (`BackgroundTask`: id, type
+  such as "subagent" or "shell", status, description, a shell's command,
+  a subagent's agent type). It is nil when Claude Code sends no
+  `background_tasks` key and non-nil and empty when the key is present
+  with no entries.
+- `claude/hooks`: `Payload.SessionCrons` lists the session's scheduled
+  tasks at the same events (`SessionCron`: id, cron schedule, recurring,
+  prompt, next fire time in Unix milliseconds), with the same nil and
+  empty rule.
+- `claude/hooks`: each `BackgroundTask` and `SessionCron` keeps its
+  entry in `Raw`, and an entry with a key of an unexpected JSON type
+  decodes with that field zero instead of failing the payload.
+- `claude/hooks`: `Payload.ToolUseID` is the tool call's id on
+  PreToolUse, PostToolUse and PostToolUseFailure; `Payload.IsInterrupt`
+  reports on PostToolUseFailure whether an interrupt ended the call;
+  `Payload.LastAssistantMessage` is the closing assistant text on Stop
+  and SubagentStop; `Payload.NotificationType` names the kind of
+  Notification ("idle_prompt", "permission_prompt").
+- `claude/agents`: `SubagentMeta.StoppedByUser` and
+  `SubagentProcess.StoppedByUser` report the sidecar's `stoppedByUser`
+  key: true for an agent the user stopped at any time. Claude Code keeps
+  the key when the agent runs again, so it can be true together with
+  `SubagentMeta.Finished`.
+
 ## v1.16.0 — 2026-11-25
 
 Additive, plus one fix to `codex/discover` rollout ids.
